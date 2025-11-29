@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dashboard.dart';
+import 'backend/auth_service.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -13,12 +14,35 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _loading = false;
+  String _backendStatus = 'Unknown';
+  bool _checkingBackend = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBackend();
+  }
+
+  Future<void> _checkBackend() async {
+    setState(() => _checkingBackend = true);
+    try {
+      final status = await AuthService().healthCheck();
+      if (!mounted) return;
+      setState(() => _backendStatus = status);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _backendStatus = 'Error: $e');
+    } finally {
+      if (!mounted) return;
+      setState(() => _checkingBackend = false);
+    }
   }
 
   String? _validateEmail(String? value) {
@@ -107,6 +131,20 @@ class _LoginPageState extends State<LoginPage> {
                         children: [
                           TextButton(onPressed: () {}, child: const Text('Forgot password?')),
                           TextButton(onPressed: () {}, child: const Text('Create account')),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text('Backend: $_backendStatus', style: const TextStyle(fontSize: 12)),
+                          ),
+                          IconButton(
+                            tooltip: 'Refresh backend status',
+                            icon: _checkingBackend ? const SizedBox(height:16,width:16,child:CircularProgressIndicator(strokeWidth:2)) : const Icon(Icons.refresh),
+                            onPressed: _checkingBackend ? null : _checkBackend,
+                          ),
                         ],
                       ),
                     ],
